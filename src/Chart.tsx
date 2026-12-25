@@ -21,7 +21,8 @@ export function roof(most: number, measure: Measure): number {
     const value = most / unit;
     const ten = 10 ** Math.floor(Math.log10(value));
     const nice = [1, 2, 4, 5, 8, 10].map((step) => step * ten).find((step) => step >= value * 0.999) ?? 10 * ten;
-    return (measure === 'count' ? Math.max(4, nice) : nice) * unit;
+    // There is no half byte: with a top of 1 the line in the middle would read 1 as well.
+    return (measure === 'count' || (measure !== 'percent' && unit === 1) ? Math.max(4, nice) : nice) * unit;
 }
 
 export const say = (format: Format, measure: Measure, value: number) =>

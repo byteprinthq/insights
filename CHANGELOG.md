@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- A chart with almost no traffic no longer names two of its lines "1 B/s"
+
 ## 1.0.0
 
 - What a server used, for hours, days, weeks, months or a time of your own, beside the week before
