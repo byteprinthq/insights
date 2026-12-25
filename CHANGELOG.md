@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+
+- Pages stand sooner: the words are part of the page and no longer asked for at the panel
+
 ## 1.0.2
 
 - Every page of the panel starts faster: the addresses of Insights are only read when somebody asks for them
