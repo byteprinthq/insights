@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- Every page of the panel starts faster: the addresses of Insights are only read when somebody asks for them
+
 ## 1.0.1
 
 - A chart with almost no traffic no longer names two of its lines "1 B/s"

@@ -28,7 +28,10 @@ final class InsightsProvider extends ExtensionProvider
             Setting::make('box', 'box', true, ['boolean'])->field('toggle')->frontend()->frontendType('boolean')->label($say('box'))->help($say('box_help')),
             Setting::make('days', 'days', 365, ['integer', 'in:'.implode(',', Settings::DAYS)])->field('select', array_map(fn (int $days): array => ['value' => $days, 'label' => $say("days_$days")], Settings::DAYS))->label($say('days'))->help($say('days_help')),
         ]));
-        $this->registerApiRoutes();
+        // Only for our own addresses: routes nobody asks for make every page of the panel slower.
+        if (OwnRoutes::needed($this->id())) {
+            $this->registerApiRoutes();
+        }
         $this->registerSchedule(function (Schedule $schedule): void {
             $schedule->call(Collect::now(...))->everyMinute()->when(Collect::waits(...))->name('insights:look')->withoutOverlapping(5);
             $schedule->call(Collect::sweep(...))->dailyAt('04:50')->name('insights:sweep')->withoutOverlapping(60);
