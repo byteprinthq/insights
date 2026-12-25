@@ -1,0 +1,610 @@
+/* Your classes start with insix- so they never touch the panel's. The colours are the panel's, so every theme fits. */
+@import 'tailwindcss/theme.css' layer(theme) prefix(insix);
+@import 'tailwindcss/utilities.css' layer(utilities) prefix(insix);
+@import '@pterodactyl/sdk/theme.css';
+@source './**/*.{ts,tsx}';
+
+.insix-root {
+    /* The quiet colour of the panel is too weak on its cards for small text. */
+    --insix-quiet: color-mix(in oklab, var(--muted-foreground) 20%, var(--foreground));
+    --insix-one: var(--chart-1);
+    --insix-two: var(--chart-2);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    color: var(--foreground);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+.insix-body,
+.insix-time {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+    animation: insix-in 160ms ease-out;
+}
+.insix-body[data-pale],
+.insix-charts[data-pale],
+.insix-list[data-pale] {
+    opacity: 0.6;
+}
+.insix-body,
+.insix-charts,
+.insix-list {
+    transition: opacity 160ms ease-out;
+}
+
+/* One box */
+.insix-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    min-width: 0;
+    padding: 1.125rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--card);
+}
+.insix-top,
+.insix-bar,
+.insix-acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+}
+.insix-acts {
+    justify-content: flex-start;
+}
+.insix-panel h2,
+.insix-small h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.insix-first {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+.insix-first > div:first-child {
+    flex: 1 1 20rem;
+    min-width: 0;
+}
+.insix-lead {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.insix-also,
+.insix-quiet {
+    color: var(--insix-quiet);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+.insix-also {
+    margin-top: 0.25rem;
+}
+.insix-wrong {
+    color: color-mix(in oklab, var(--destructive) 25%, var(--foreground));
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+.insix-waiting {
+    display: grid;
+    place-items: center;
+    min-height: 10rem;
+}
+.insix-problem {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+.insix-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* One of a few, and on or off */
+.insix-range {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 0.75rem;
+}
+.insix-picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+.insix-picks button,
+.insix-toggle {
+    min-height: 2.5rem;
+    padding: 0.375rem 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--card);
+    color: var(--foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+        transform 140ms ease-out,
+        border-color 140ms ease-out;
+}
+.insix-picks button:hover,
+.insix-toggle:hover {
+    border-color: color-mix(in oklab, var(--foreground) 45%, var(--border));
+}
+.insix-picks button:active,
+.insix-toggle:active {
+    transform: scale(0.97);
+}
+.insix-picks button[data-on],
+.insix-toggle[data-on] {
+    border-color: var(--primary);
+    box-shadow: inset 0 0 0 1px var(--primary);
+}
+.insix-root :is(button, a, input, .insix-plot, .insix-scroll):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+.insix-own {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    animation: insix-in 160ms ease-out;
+}
+.insix-own label {
+    font-size: 0.875rem;
+}
+.insix-own input {
+    min-height: 2.5rem;
+    max-width: 100%;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--card);
+    color: var(--foreground);
+    font-size: 0.875rem;
+}
+.dark .insix-own input {
+    color-scheme: dark;
+}
+.insix-own .insix-wrong {
+    flex-basis: 100%;
+}
+.insix-link {
+    align-self: start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    color: var(--foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--primary);
+    text-underline-offset: 0.25rem;
+    cursor: pointer;
+    transition: transform 140ms ease-out;
+}
+.insix-link:active {
+    transform: scale(0.98);
+}
+
+/* Charts */
+.insix-charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    gap: 1rem;
+    min-width: 0;
+}
+.insix-chart {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+    margin: 0;
+    container-type: inline-size;
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--card);
+}
+/* The last one of five has the row for itself. */
+.insix-charts > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
+.insix-node .insix-chart {
+    padding: 0.5rem 0;
+    border: 0;
+    background: none;
+}
+.insix-chart h3,
+.insix-meters h3 {
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+.insix-read {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0 0.875rem;
+    min-height: 1.375rem;
+    color: var(--insix-quiet);
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+    font-variant-numeric: tabular-nums;
+}
+/* Always room for all lines, so nothing moves while somebody points. */
+@container (max-width: 32rem) {
+    .insix-read {
+        min-height: 2.75rem;
+    }
+}
+.insix-read[data-pointed] {
+    color: var(--foreground);
+}
+.insix-read bdi:nth-child(2) {
+    font-weight: 600;
+}
+.insix-plot {
+    width: 100%;
+    min-width: 0;
+    border-radius: 0.375rem;
+    cursor: crosshair;
+    /* Up and down still moves the page, sideways moves the line. */
+    touch-action: pan-y;
+}
+.insix-plot svg {
+    display: block;
+    max-width: 100%;
+}
+.insix-grid {
+    stroke: var(--border);
+    stroke-width: 1;
+}
+.insix-tick {
+    fill: var(--insix-quiet);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+}
+.insix-line,
+.insix-old,
+.insix-limit,
+.insix-when,
+.insix-cursor {
+    fill: none;
+}
+.insix-line {
+    stroke: var(--insix-one, var(--chart-1));
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+.insix-line[data-line='1'] {
+    stroke: var(--insix-two);
+    stroke-dasharray: 5 4;
+}
+.insix-under {
+    fill: var(--insix-one);
+    opacity: 0.12;
+}
+.insix-high {
+    fill: var(--insix-one);
+    opacity: 0.14;
+}
+.insix-old {
+    stroke: var(--insix-quiet);
+    stroke-width: 1.25;
+    stroke-dasharray: 2 3;
+    opacity: 0.75;
+}
+.insix-limit {
+    stroke: var(--destructive);
+    stroke-width: 1.5;
+    stroke-dasharray: 7 4;
+}
+.insix-when {
+    stroke: var(--insix-quiet);
+    stroke-width: 1;
+    opacity: 0.45;
+}
+.insix-when[data-bad] {
+    stroke: var(--destructive);
+    opacity: 0.8;
+}
+.insix-cursor {
+    stroke: var(--foreground);
+    stroke-width: 1;
+}
+.insix-dot {
+    fill: var(--insix-one);
+}
+.insix-dot[data-line='1'] {
+    fill: var(--insix-two);
+}
+.insix-dot-on {
+    stroke: var(--card);
+    stroke-width: 2;
+}
+.insix-sign {
+    fill: var(--insix-quiet);
+}
+.insix-sign[data-bad] {
+    fill: var(--destructive);
+}
+.insix-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    color: var(--insix-quiet);
+    font-size: 0.8125rem;
+}
+.insix-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4375rem;
+}
+.insix-legend i {
+    inline-size: 1.125rem;
+    border-top: 2px solid var(--insix-one);
+}
+.insix-legend i[data-line='1'] {
+    border-top: 2px dashed var(--insix-two);
+}
+.insix-legend i[data-old] {
+    border-top: 2px dotted var(--insix-quiet);
+}
+.insix-legend i[data-limit] {
+    border-top: 2px dashed var(--destructive);
+}
+
+/* What happened */
+.insix-marks li {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.125rem 0.75rem;
+    padding-block: 0.5rem;
+    font-size: 0.875rem;
+}
+.insix-marks li + li,
+.insix-list > li + li {
+    border-top: 1px solid var(--border);
+}
+.insix-marks time {
+    color: var(--insix-quiet);
+    font-variant-numeric: tabular-nums;
+}
+.insix-text {
+    overflow-wrap: anywhere;
+}
+
+/* The table */
+.insix-scroll {
+    max-height: 32rem;
+    overflow: auto;
+    border-radius: 0.375rem;
+}
+.insix-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.insix-table :is(th, td) {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    text-align: start;
+    font-weight: 400;
+}
+.insix-table [data-number] {
+    text-align: end;
+}
+.insix-table thead th {
+    position: sticky;
+    top: 0;
+    background: var(--card);
+    font-weight: 600;
+}
+
+/* Nodes */
+.insix-state {
+    flex: none;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 50%;
+    background: var(--success);
+}
+.insix-state[data-silent] {
+    background: var(--destructive);
+}
+.insix-meters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem 1.5rem;
+}
+.insix-meters li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+    font-size: 0.875rem;
+}
+.insix-meter {
+    position: relative;
+    block-size: 0.5rem;
+    margin-block: 0.25rem;
+    border-radius: 0.25rem;
+    box-shadow: 0 0 0 1px var(--border);
+}
+/* What there is, what is used of it, and a line for what is promised. */
+.insix-meter i {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    border-radius: 0.25rem;
+    background: color-mix(in oklab, var(--foreground) 22%, var(--card));
+}
+.insix-meter i[data-used] {
+    min-inline-size: 3px;
+    background: var(--insix-one);
+}
+.insix-meter i[data-promised] {
+    inset-block: -0.25rem;
+    inline-size: 3px;
+    border-radius: 2px;
+    background: var(--foreground);
+}
+
+/* Lists of servers */
+.insix-list > li {
+    display: grid;
+    grid-template-columns: minmax(9rem, 1fr) minmax(0, 2fr);
+    gap: 0.375rem 1.25rem;
+    padding-block: 0.75rem;
+}
+.insix-list strong {
+    font-weight: 500;
+}
+.insix-ranks > li {
+    grid-template-columns: minmax(9rem, 1.2fr) minmax(4rem, 2fr) 7rem;
+    align-items: center;
+}
+.insix-ranks strong {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+.insix-name {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.insix-name a {
+    position: relative;
+    align-self: start;
+    font-weight: 600;
+}
+/* As large as a finger. */
+.insix-name a::after {
+    content: '';
+    position: absolute;
+    inset: -0.5rem -0.75rem;
+}
+.insix-name a:hover {
+    text-decoration: underline;
+}
+.insix-rank {
+    block-size: 0.5rem;
+    border-radius: 0.25rem;
+    overflow: hidden;
+}
+.insix-rank i {
+    display: block;
+    block-size: 100%;
+    min-inline-size: 2px;
+    border-radius: 0.25rem;
+    background: var(--insix-one);
+}
+
+/* The small box on the first page */
+.insix-small {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1.4fr) repeat(2, minmax(9rem, 1fr)) auto;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--card);
+    animation: insix-in 160ms ease-out;
+}
+.insix-small-text p,
+.insix-spark p {
+    color: var(--insix-quiet);
+    font-size: 0.875rem;
+}
+.insix-small .insix-link {
+    align-self: center;
+}
+.insix-spark {
+    min-width: 0;
+}
+.insix-spark svg {
+    display: block;
+    width: 100%;
+    height: 2rem;
+}
+
+@media (max-width: 48rem) {
+    .insix-small {
+        grid-template-columns: 1fr 1fr;
+    }
+    .insix-small-text,
+    .insix-small .insix-link {
+        grid-column: 1 / -1;
+    }
+    .insix-panel {
+        padding: 1rem;
+    }
+    .insix-chart {
+        padding: 0.875rem;
+    }
+    .insix-list > li {
+        grid-template-columns: 1fr;
+    }
+    .insix-ranks > li {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .insix-ranks .insix-rank {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+    .insix-marks li {
+        grid-template-columns: 14px minmax(0, 1fr);
+    }
+    .insix-marks time {
+        grid-column: 2;
+    }
+    .insix-own input {
+        flex: 1 1 100%;
+    }
+}
+@keyframes insix-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .insix-root *,
+    .insix-root {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+@media (forced-colors: active) {
+    .insix-line,
+    .insix-old,
+    .insix-limit,
+    .insix-cursor {
+        stroke: CanvasText;
+    }
+}

@@ -1,0 +1,51 @@
+{
+  "id": "insights",
+  "name": "Insights",
+  "version": "1.0.0",
+  "author": "Zrzur",
+  "license": "PolyForm-Perimeter-1.0.0",
+  "icon": "art/icon.png",
+  "description": "What servers and nodes used over hours, days and weeks, and what follows from it.",
+  "provider": "Insights\\InsightsProvider",
+  "autoload": {
+    "Insights\\": "php/"
+  },
+  "requires": {
+    "panel": "^2.0",
+    "php": "^8.3",
+    "sdk": "^2.0"
+  },
+  "ui": {
+    "entry": "dist/client.js",
+    "mode": "native",
+    "prefix": "insix",
+    "screens": [
+      {
+        "id": "main",
+        "area": "server",
+        "path": "insights",
+        "when": {
+          "runtime": true
+        },
+        "permission": [
+          "ext.insights.view"
+        ],
+        "nav": {
+          "label": "Insights",
+          "icon": "chart-spline",
+          "order": 41
+        }
+      },
+      {
+        "id": "owner",
+        "area": "admin",
+        "path": "insights",
+        "nav": {
+          "label": "Insights",
+          "icon": "chart-spline",
+          "order": 60
+        }
+      }
+    ]
+  }
+}
