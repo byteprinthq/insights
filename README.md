@@ -2,7 +2,7 @@
 
 What your servers and nodes used over hours, days and weeks, and what follows from it, in one plain sentence.
 
-Made by [Zrzur](https://zrzur.com), part of [Byteprint](https://github.com/byteprinthq): extensions and a new look for Pterodactyl v2.
+Made by [Zrzur](https://zrzur.com), part of [Bloxent](https://github.com/bloxent): extensions and a new look for Pterodactyl v2.
 
 ![The page Insights of a server with a day of processor, memory, disk, network and players](art/page.webp)
 
@@ -32,7 +32,7 @@ What is not known is a gap in the line, never a zero. A minute in which the pane
 node counted, so that the totals are right.
 
 Seven languages: English, Arabic, German, French, Spanish, Russian, Chinese. The panel takes the word in its menu from the package, so that one stays
-English unless the extension [Languages](https://github.com/byteprinthq/languages) is installed.
+English unless the extension [Languages](https://github.com/bloxent/languages) is installed.
 
 ## Every feature in pictures
 
@@ -102,15 +102,15 @@ In Arabic the page runs from right to left, but time in the charts runs from lef
 
 You need Pterodactyl v2.
 
-**In the panel.** Download the `.pteroext` file of the [newest release](https://github.com/byteprinthq/insights/releases/latest). In the admin area open **Extensions**, press **Install**,
+**In the panel.** Download the `.pteroext` file of the [newest release](https://github.com/bloxent/insights/releases/latest). In the admin area open **Extensions**, press **Install**,
 choose the file and tick **Enable after install**. For an update do the same with the newer file; the panel asks before it replaces the old one.
 
-**With one press.** Our free page [Byteprint](https://github.com/byteprinthq/byteprint#install) in the admin area lists all our extensions, installs and updates them, and goes back when
+**With one press.** Our page [Bloxent](https://github.com/bloxent/bloxent#install) in the admin area lists all our extensions, installs and updates them, and goes back when
 you do not like a version. You bring it into the panel once.
 
-**With one line.** [byp](https://github.com/byteprinthq/byteprint) is our free tool for the machine the panel runs on. It installs, updates and takes back:
+**With one line.** [blx](https://github.com/bloxent/bloxent) is our tool for the machine the panel runs on. It installs, updates and takes back:
 
-    byp install https://github.com/byteprinthq/insights
+    blx install https://github.com/bloxent/insights
 
 The scheduler of the panel has to run, as the panel itself needs it. The first values are there after a
 minute; sentences that need days say so.
@@ -188,15 +188,15 @@ of a phone in Chrome only, also touched by its emulation; the charts also by key
 
 ## Remove it
 
-    byp remove insights
+    blx remove insights
 
 All values and settings are deleted with it. If you switched it off before, the panel does not tell it that it is being removed, so its tables `insix_…` stay.
-`byp` says so when that happens; installing it again and removing it while it is on deletes them. `byp off insights` stops everything and keeps it; the time in
+`blx` says so when that happens; installing it again and removing it while it is on deletes them. `blx off insights` stops everything and keeps it; the time in
 between is a gap.
 
 ## Build it yourself
 
-    byp dev
+    blx dev
 
 `tests/run.sh <panel>` runs every test on a test panel, one line for each part. Never use it on a panel people need.
 
@@ -263,7 +263,7 @@ More, such as days, advice and what happened as a PHP class: [docs/for-extension
 
 ## Made by Zrzur
 
-This is part of [Byteprint](https://github.com/byteprinthq), a volunteer project by [Zrzur](https://zrzur.com), the open-source group chat for friends and communities.
+This is part of [Bloxent](https://github.com/bloxent), a volunteer project by [Zrzur](https://zrzur.com), the open-source group chat for friends and communities.
 Questions and wishes: the issues here, or the [Zrzur server](https://zrzur.cc/zrzur).
 
 ## Licence
@@ -277,3 +277,5 @@ Questions and wishes: the issues here, or the [Zrzur server](https://zrzur.cc/zr
 - Parts that came from others keep their own licence. They are named in the file.
 
 The source is open to read; it is not "open source" in the sense of the Open Source Initiative, because of the third point.
+
+The line "Bloxent by Zrzur" has to stay visible. Where it is removed or hidden, the extensions of Bloxent stop until it is back. The panel, its servers and its files are not touched, and nothing is sent to us. Other changes to the code are allowed as the license says.
