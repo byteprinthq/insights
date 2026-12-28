@@ -47,11 +47,11 @@ function near(string $what, float $want, ?float $got, float $by = 0.01): void
 }
 
 /** @return array{int, mixed, float} the state, the answer and the milliseconds */
-function ask(mixed $user, string $url, array $body = []): array
+function ask(mixed $user, string $url, array $body = [], string $method = 'GET'): array
 {
     global $app, $kernel;
     $app->forgetScopedInstances();
-    $request = Request::create($url, 'GET', $body, server: ['HTTP_ACCEPT' => 'application/json']);
+    $request = Request::create($url, $method, $method === 'GET' ? $body : [], server: ['HTTP_ACCEPT' => 'application/json', 'CONTENT_TYPE' => 'application/json'], content: $method === 'GET' ? null : (string) json_encode($body));
     $app->instance('request', $request);
     $app['auth']->forgetGuards();
     $app['auth']->guard('web')->setUser($user->fresh());

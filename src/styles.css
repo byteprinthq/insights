@@ -157,7 +157,7 @@
     border-color: var(--primary);
     box-shadow: inset 0 0 0 1px var(--primary);
 }
-.insix-root :is(button, a, input, .insix-plot, .insix-scroll):focus-visible {
+.insix-root :is(button, a, input, .insix-plot, .insix-scroll, .insix-heat):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
 }
@@ -524,6 +524,149 @@
     background: var(--insix-one);
 }
 
+/* The piece on pages of other extensions */
+.insix-figures {
+    gap: 0.875rem;
+    padding: 1.125rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--card);
+    animation: insix-in 160ms ease-out;
+}
+.insix-figures-top,
+.insix-figures-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+}
+.insix-figures-state {
+    justify-content: flex-start;
+}
+.insix-figures-state strong {
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+.insix-state[data-state='offline'],
+.insix-state[data-state='unknown'] {
+    background: var(--muted-foreground);
+}
+.insix-state[data-state='starting'],
+.insix-state[data-state='stopping'] {
+    background: var(--warning, var(--chart-4));
+}
+.insix-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: 0.5rem;
+}
+.insix-tiles button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.125rem;
+    min-width: 0;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: 0.625rem;
+    background: transparent;
+    color: var(--foreground);
+    text-align: start;
+    cursor: pointer;
+    transition:
+        transform 140ms ease-out,
+        border-color 140ms ease-out;
+}
+.insix-tiles button:hover {
+    border-color: color-mix(in oklab, var(--foreground) 45%, var(--border));
+}
+.insix-tiles button:active {
+    transform: scale(0.98);
+}
+.insix-tiles button[data-on] {
+    border-color: var(--primary);
+    box-shadow: inset 0 0 0 1px var(--primary);
+}
+.insix-tiles strong {
+    font-size: 1.25rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.insix-tiles :is(span, small) {
+    max-width: 100%;
+    color: var(--insix-quiet);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+}
+.insix-tiles strong span {
+    font-size: inherit;
+}
+.insix-figures-chart {
+    transition: opacity 160ms ease-out;
+}
+.insix-figures-chart[data-pale] {
+    opacity: 0.6;
+}
+.insix-figures-chart .insix-chart {
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+/* The hours of the week */
+.insix-heat {
+    border-radius: 0.375rem;
+    touch-action: pan-y;
+}
+.insix-heat table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 2px;
+    font-size: 0.75rem;
+}
+.insix-heat :is(thead td, tbody th) {
+    width: 3rem;
+}
+.insix-heat th {
+    position: relative;
+    padding: 0;
+    color: var(--insix-quiet);
+    font-weight: 400;
+    text-align: left;
+    white-space: nowrap;
+}
+.insix-heat [data-cell] {
+    position: relative;
+    height: 1.375rem;
+    padding: 0;
+    border-radius: 0.1875rem;
+    background: color-mix(in oklab, var(--insix-one) var(--insix-part), color-mix(in oklab, var(--foreground) 9%, var(--card)));
+}
+.insix-heat [data-none] {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--border);
+}
+.insix-heat [data-on] {
+    outline: 2px solid var(--foreground);
+    outline-offset: 1px;
+}
+.insix-heat-key,
+.insix-heat-key > [dir] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.625rem;
+    font-size: 0.8125rem;
+}
+.insix-heat-key i {
+    inline-size: 6rem;
+    block-size: 0.625rem;
+    border-radius: 0.1875rem;
+    background: linear-gradient(to right, color-mix(in oklab, var(--foreground) 9%, var(--card)), var(--insix-one));
+}
+
 /* The small box on the first page */
 .insix-small {
     display: grid;
@@ -554,6 +697,18 @@
 }
 
 @media (max-width: 48rem) {
+    .insix-figures {
+        padding: 1rem;
+    }
+    .insix-tiles {
+        grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    }
+    .insix-heat :is(thead td, tbody th) {
+        width: 2.875rem;
+    }
+    .insix-heat table {
+        border-spacing: 1px;
+    }
     .insix-small {
         grid-template-columns: 1fr 1fr;
     }
@@ -601,6 +756,11 @@
     }
 }
 @media (forced-colors: active) {
+    .insix-heat [data-cell],
+    .insix-heat-key i,
+    .insix-state {
+        forced-color-adjust: none;
+    }
     .insix-line,
     .insix-old,
     .insix-limit,

@@ -57,9 +57,10 @@ final class Collect
         $nodes = Node::query()->get()->keyBy('id');
         $known = DB::table('insix_nodes')->get()->keyBy('node_id');
         $servers = self::servers();
+        $handed = Kept::people($time);
         $points = $filled = [];
         foreach (Ask::servers($nodes) as $id => $answers) {
-            $points += self::node($nodes[$id], $answers, $servers[$id] ?? [], $known->get($id), $time, $minute, $filled);
+            $points += self::node($nodes[$id], $answers, $servers[$id] ?? [], $known->get($id), $time, $minute, $filled, $handed);
         }
         // The earlier minutes first: the first minute of a strip is written as all of it.
         ksort($filled);
@@ -74,15 +75,17 @@ final class Collect
         if ($minute - (State::get('since') ?? $minute) >= self::TRUSTED) {
             self::tidy($minute);
         }
+        rescue(fn () => Measure::due($time));
     }
 
     /**
      * @param array<string, array<string, mixed>> $answers
      * @param array<string, object> $servers those the panel has on this node, by uuid
      * @param array<int, array<string, string>> $filled packed points of the minutes without a look, by time
+     * @param array<int, array{int, int}> $handed people handed in by other extensions, and when
      * @return array<string, string> packed points, by "kind:about"
      */
-    private static function node(Node $node, array $answers, array $servers, ?object $known, int $time, int $minute, array &$filled): array
+    private static function node(Node $node, array $answers, array $servers, ?object $known, int $time, int $minute, array &$filled, array $handed): array
     {
         $before = $known !== null && $time > $known->seen && $time - $known->seen <= Happened::BLIND ? (int) $known->seen : null;
         $was = $known === null ? [] : (array) json_decode($known->last, true);
@@ -119,8 +122,11 @@ final class Collect
             return Ended::clear($last, $servers, $node, $time);
         }, []));
         // By reference: an arrow function would hand over a copy, and what was answered would be lost.
-        rescue(function () use (&$last, $servers, $node, $time): void {
-            Asked::players($last, $servers, $node, $time);
+        rescue(function () use (&$last, $servers, $node, $time, $handed): void {
+            // A game whose people somebody hands in is not asked for them.
+            $rest = array_filter($last, fn (string $uuid): bool => $time - ($handed[$servers[$uuid]->id][1] ?? 0) > Kept::FRESH, ARRAY_FILTER_USE_KEY);
+            Asked::players($rest, $servers, $node, $time);
+            $last = $rest + $last;
         });
 
         $points = $all = $missed = [];
@@ -129,6 +135,11 @@ final class Collect
             $seen = $last[$uuid];
             // Nobody plays on a server that is off, but only a game that ever answered has a number of players at all.
             $players = ! $on ? (isset($seen['pk']) && Settings::players() ? 0 : null) : (isset($seen['p']) && $time - $seen['pa'] <= Players::FRESH ? $seen['p'] : null);
+            [$count, $at] = $handed[$servers[$uuid]->id] ?? [null, 0];
+            if ($count !== null) {
+                // Not the number from before it started anew.
+                $players = ! $on ? 0 : ($time - $at <= Kept::FRESH && $at >= ($seen['b'] ?? 0) ? $count : $players);
+            }
             $all[$uuid] = $point = [
                 'n' => 1, 'on' => $on ? 1 : 0, 'cpu' => $now['cpu'], 'cpu_most' => $now['cpu'], 'memory' => $now['memory'], 'memory_most' => $now['memory'], 'disk' => $now['disk'],
                 'rx' => $grown[$uuid]['rx'], 'tx' => $grown[$uuid]['tx'], 'players' => $players, 'players_most' => $players,
@@ -196,6 +207,7 @@ final class Collect
     private static function back(int $minute): void
     {
         Strips::after($minute);
+        Kept::after($minute);
         DB::table('insix_marks')->where('at', '>', $minute)->delete();
         DB::table('insix_days')->where('day', '>', Fold::day($minute))->delete();
         foreach (['quarters' => 900, 'hours' => 3600] as $name => $long) {
@@ -211,6 +223,7 @@ final class Collect
         Strips::tidy(Strips::HOURS, $minute - $days * 86_400);
         DB::table('insix_days')->where('day', '<', Fold::day($minute - $days * 86_400))->limit(Strips::AWAY)->delete();
         Marks::tidy($minute - $days * 86_400);
+        Kept::tidy($minute, $days);
     }
 
     /** Every night: what belongs to servers and nodes that are gone, if nobody told us that they went. */
@@ -223,6 +236,8 @@ final class Collect
         foreach (['days', 'marks'] as $table) {
             DB::table("insix_$table")->whereNotIn('server_id', DB::table('servers')->select('id'))->limit(20_000)->delete();
         }
+        DB::table('insix_asked')->whereNotIn('server_id', DB::table('servers')->select('id'))->delete();
+        Kept::sweep(time());
         DB::table('insix_nodes')->whereNotIn('node_id', DB::table('nodes')->select('id'))->delete();
     }
 
@@ -238,6 +253,10 @@ final class Collect
         } else {
             DB::table('insix_days')->where('server_id', $id)->delete();
             DB::table('insix_marks')->where('server_id', $id)->delete();
+            if (Schema::hasTable('insix_asked')) {
+                Kept::forget($id);
+                DB::table('insix_asked')->where('server_id', $id)->delete();
+            }
         }
     }
 }

@@ -3,6 +3,9 @@ import { http } from '@pterodactyl/sdk';
 /** time, minutes known, minutes on, cpu, cpu_most, memory, memory_most, disk, received and sent in bytes a second, players, players_most */
 export type Row = [number, number, number, ...(number | null)[]];
 export const at = { cpu: 3, cpu_most: 4, memory: 5, memory_most: 6, disk: 7, rx: 8, tx: 9, players: 10, players_most: 11 } as const;
+/** A column by its name, or by its number for figures that are not in the list above. */
+export type Field = keyof typeof at | number;
+export const col = (field: Field) => (typeof field === 'number' ? field : at[field]);
 
 export type Kind = 'start' | 'stop' | 'restart' | 'crash' | 'node' | 'version' | 'game' | 'backup' | 'backup_failed' | 'install' | 'install_failed' | 'moved';
 export interface Mark {
@@ -58,8 +61,52 @@ export interface Shown extends Stretch {
     then: Whole | null;
     unusual: Said[];
     disk: Forecast | null;
+    own: Own[];
+    ticks: Ticks | null;
     looked: number | null;
     silent: boolean;
+}
+/** Handed in by other extensions, or said by the game. Rows: time, 1, 1, average, lowest, highest. */
+export interface Own {
+    name: string;
+    label: string | null;
+    step: number;
+    rows: Row[];
+}
+export interface Ticks {
+    on: boolean;
+    state: 'off' | 'searching' | 'silent' | 'asked';
+    told: number | null;
+}
+/** The answer to the question "insights.figures" of the panel, docs/for-extensions.md. */
+export interface Figure {
+    unit: 'percent' | 'bytes' | 'rate' | 'count';
+    limit: number | null;
+    now: number | null;
+    average: number | null;
+    least: number | null;
+    most: number | null;
+    points: (number | null)[];
+    label?: string | null;
+}
+export type Range3 = 'day' | 'week' | 'month';
+export interface Figures {
+    range: Range3;
+    from: number;
+    to: number;
+    step: number;
+    state: string | null;
+    seen: number | null;
+    figures: Record<string, Figure>;
+    marks: Mark[];
+}
+export interface Heat {
+    what: 'people' | 'processor';
+    from: number;
+    weeks: number;
+    most: number;
+    cells: (number | null)[];
+    hours: number;
 }
 export interface Small extends Stretch {
     limits: Limits;
@@ -120,6 +167,11 @@ const get = async <T>(url: string, params: object = {}) => (await http.get<T>(ur
 
 export const ofServer = (uuid: string, asked: Asked) => get<Shown>(`/api/client/servers/${uuid}/extensions/insights`, { ...asked, zone });
 export const small = (uuid: string) => get<Small>(`/api/client/servers/${uuid}/extensions/insights/box`, { zone });
+
+const server = (uuid: string) => `/api/client/servers/${uuid}/extensions/insights`;
+export const figures = (uuid: string, range: Range3) => get<Figures>(`${server(uuid)}/figures`, { range });
+export const heat = (uuid: string, what: Heat['what']) => get<Heat>(`${server(uuid)}/heat`, { what, zone });
+export const setTicks = async (uuid: string, on: boolean) => (await http.put<Ticks>(`${server(uuid)}/ticks`, { on })).data;
 
 const admin = '/api/admin/extensions/insights';
 export const nodes = () => get<{ nodes: NodeRow[]; kept: number }>(admin);

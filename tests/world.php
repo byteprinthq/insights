@@ -22,6 +22,10 @@ if (! Schema::hasTable('insix_strips')) {
     (require __DIR__.'/../database/migrations/2026_12_24_120000_create_insix_tables.php')->up();
 }
 
+if (! Schema::hasTable('insix_names')) {
+    (require __DIR__.'/../database/migrations/2026_12_27_100000_create_insix_figures.php')->up();
+}
+
 /** Fills only what the table asks for. */
 function row(string $table, array $values): int
 {
@@ -99,6 +103,21 @@ final class FakeNode
                 'configuration' => ['uuid' => $uuid, 'environment' => ['PASSWORD' => str_repeat('x', 600)]]];
         }
         file_put_contents($this->says, json_encode($all));
+    }
+
+    /** What this server answers to which command, as a game would. @param array<string, list<string>> $answers */
+    public function plays(string $uuid, array $answers): void
+    {
+        file_put_contents("$this->says.$uuid.game", json_encode($answers));
+    }
+
+    /** @return list<string> the commands since the last time this was asked, without the server */
+    public function commands(): array
+    {
+        $said = is_file("$this->says.commands") ? file("$this->says.commands", FILE_IGNORE_NEW_LINES) : [];
+        @unlink("$this->says.commands");
+
+        return array_map(fn (string $line): string => substr($line, 37), $said);
     }
 
     /** What the node was asked since the last time this was asked. @return list<string> */

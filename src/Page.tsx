@@ -1,12 +1,14 @@
 import { PageHeading, ServerContentBlock, useCurrentServerRequired } from '@pterodactyl/sdk';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ofServer, type Asked, type Shown, type Whole } from './api';
+import { ofServer, type Asked, type Own, type Shown, type Whole } from './api';
 import { Chart, Sign, type Line, type Measure } from './Chart';
 import { useFormat } from './format';
+import { HeatMap } from './Heat';
 import { Range } from './Range';
 import { silentSince } from './silent';
 import { Table } from './Table';
+import { TicksPanel } from './Ticks';
 import { Panel, Pending, Toggle } from './ui';
 
 export default function Page() {
@@ -30,7 +32,7 @@ export default function Page() {
                     <>
                         <PageHeading title={t('title')} />
                         <Range asked={asked} onAsk={setAsked} />
-                        {data ? <Server shown={data} pale={isPlaceholderData && !error} /> : <Pending error={error} again={() => void refetch()} />}
+                        {data ? <Server uuid={uuid} shown={data} pale={isPlaceholderData && !error} /> : <Pending error={error} again={() => void refetch()} />}
                         {data && error ? <Pending error={error} again={() => void refetch()} /> : null}
                     </>
                 )}
@@ -39,7 +41,7 @@ export default function Page() {
     );
 }
 
-function Server({ shown, pale }: { shown: Shown; pale: boolean }) {
+function Server({ uuid, shown, pale }: { uuid: string; shown: Shown; pale: boolean }) {
     const format = useFormat();
     const { t, dir, bytes, rate, percent, number, then, said, moment, forecast } = format;
     const [compare, setCompare] = useState(true);
@@ -107,8 +109,11 @@ function Server({ shown, pale }: { shown: Shown; pale: boolean }) {
                         whole: whole?.rx == null ? t('unknown') : t('traffic', { received: bytes(whole.rx), sent: bytes(whole.tx ?? 0) }),
                     })}
                     {rows.some((row) => typeof row[10] === 'number' && row[2] > 0) && chart(t('players'), 'count', single('players', t('now')), { most: 'players_most', whole: whole?.players_most == null ? t('unknown') : t('at_most', { value: number(whole.players_most) }) })}
+                    {shown.own.map((one) => <OwnChart key={one.name} one={one} {...time} />)}
                 </div>
             )}
+            <HeatMap uuid={uuid} people={!!whole && whole.players !== null} />
+            {shown.ticks && <TicksPanel uuid={uuid} ticks={shown.ticks} />}
             <Panel title={t('marks.title')}>
                 {marks.length ? (
                     <ul className='insix-marks'>
@@ -131,4 +136,13 @@ function Server({ shown, pale }: { shown: Shown; pale: boolean }) {
             </Panel>
         </div>
     );
+}
+
+/** Of another extension, or said by the game: the average, and the lowest or the highest of each point as the area behind it. */
+function OwnChart({ one, ...time }: { one: Own } & Pick<Parameters<typeof Chart>[0], 'from' | 'to' | 'cursor' | 'onCursor' | 'marks'>) {
+    const { t, number } = useFormat();
+    const name = one.label ?? t(`figure.${one.name}`);
+    const low = one.name === 'ticks' || one.name === 'frames';
+    const value = one.rows.reduce((found, row) => (low ? Math.min(found, row[4] as number) : Math.max(found, row[5] as number)), low ? Infinity : 0);
+    return <Chart {...time} step={one.step} title={name} measure='count' rows={one.rows} lines={[{ field: 3, name }]} most={low ? undefined : 5} whole={t(low ? 'at_least' : 'at_most', { value: number(value, value < 100 ? 1 : 0) })} />;
 }

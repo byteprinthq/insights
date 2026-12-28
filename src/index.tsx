@@ -1,12 +1,14 @@
 import './styles.css';
 import { definePterodactylExtension, useCurrentServer, useServerPermission } from '@pterodactyl/sdk';
 import { lazy, Suspense } from 'react';
+import { place } from './piece';
 import { useOpen } from './plans';
 
 const Box = lazy(() => import('./Box'));
 
 export default definePterodactylExtension({
     setup({ config, screens, slots }) {
+        place();
         screens.register('main', () => import('./Page'), { visible: ({ server }) => useOpen('insights', server) });
         screens.register('owner', () => import('./Owner'));
         // Switched off by the owner of the panel: the first page of a server does not even ask.

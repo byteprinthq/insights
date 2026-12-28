@@ -7,6 +7,7 @@ namespace Insights;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Pterodactyl\Facades\Activity;
 use Pterodactyl\Models\Server;
 
 final class ServerController
@@ -37,8 +38,56 @@ final class ServerController
             'before' => $old, 'marks' => $marks,
             'whole' => self::said(Past::whole($points)), 'then' => self::said($then),
             'unusual' => Unusual::of($points, Strips::STEP[$step], $limits, $marks, $then, $range->from, $range->to, $range->zone),
-            'disk' => self::disk($server, $range->now),
+            'disk' => self::disk($server, $range->now), 'own' => self::own($server, $range, $width, $request->user()->language), 'ticks' => Measure::shown($request->user(), $server),
         ] + self::looked($server, $range->now));
+    }
+
+    /** What other extensions handed in, or the game said, as charts of the same time. @return list<array{name: string, label: string|null, step: int, rows: list<array{int, int, int, float, float, float}>}> */
+    private static function own(Server $server, Range $range, int $width, ?string $language): array
+    {
+        $names = Kept::names($server->id, $range->from);
+        [$step, $read] = Kept::read(array_map(fn (object $one): int => $one->id, array_values($names)), $range->from, $range->to, max(300, $width), $range->now);
+        $found = [];
+        foreach ($names as $name => $one) {
+            $points = $read[$one->id];
+            $label = in_array($name, Kept::KNOWN, true) ? null : Kept::label($name, $language);
+            if ($points === [] || $label === null && ! in_array($name, Kept::KNOWN, true)) {
+                continue;
+            }
+            ksort($points);
+            $found[] = ['name' => $name, 'label' => $label, 'step' => $step, 'rows' => array_map(fn (int $time, array $point): array => [$time, 1, 1, round($point[1], 2), round($point[2], 2), round($point[3], 2)], array_keys($points), $points)];
+        }
+
+        return $found;
+    }
+
+    /** The same as the event "insights.figures", for the browser. */
+    public function figures(Request $request, Server $server): JsonResponse
+    {
+        abort_unless($request->user()->can('ext.insights.view', $server), 403);
+        $range = $request->validate(['range' => ['nullable', 'string', 'in:'.implode(',', array_keys(Figures::RANGES))]])['range'] ?? 'day';
+
+        return new JsonResponse(Figures::for($request->user(), $server, $range) ?? abort(403));
+    }
+
+    public function heat(Request $request, Server $server): JsonResponse
+    {
+        abort_unless($request->user()->can('ext.insights.view', $server), 403);
+        $data = $request->validate(['what' => ['required', 'string', 'in:'.implode(',', array_keys(Heat::KINDS))], 'zone' => ['nullable', 'string', 'max:64', 'timezone:all_with_bc']]);
+
+        return new JsonResponse(Heat::of($server->id, $data['what'], $data['zone'] ?? config('app.timezone'), time()));
+    }
+
+    /** Whether the game is asked for its ticks. It writes into the console, so it takes the right to do that by hand. */
+    public function ticks(Request $request, Server $server): JsonResponse
+    {
+        abort_unless(Measure::may($request->user(), $server), 403);
+        abort_unless(Measure::fits($server), 422);
+        $on = (bool) $request->validate(['on' => ['required', 'boolean']])['on'];
+        Measure::set($request->user(), $server, $on);
+        Activity::event('server:insights.ticks_'.($on ? 'on' : 'off'))->subject($server)->log();
+
+        return new JsonResponse(Measure::shown($request->user(), $server));
     }
 
     /** The small box on the first page of a server: the last day, nothing else. */

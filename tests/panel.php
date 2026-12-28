@@ -62,6 +62,21 @@ try {
     is('the right counts for one server only', 404, ask($helper, $url($other))[0]);
     is('a stranger', [404, 404], [ask($stranger, $url($mine))[0], ask($stranger, $url($mine, '/box'))[0]]);
     is('the owner at another server', 404, ask($owner, $url($other))[0]);
+    // The figures for other extensions, the hours of the week and the switch for the ticks
+    foreach (['/figures', '/figures?range=week', '/heat?what=processor&zone=UTC', '/heat?what=people&zone=Asia/Kolkata'] as $path) {
+        is("who sees $path", [200, 200, 200, 404, 404], [ask($owner, $url($mine, $path))[0], ask($admin, $url($mine, $path))[0], ask($helper, $url($mine, $path))[0], ask($stranger, $url($mine, $path))[0], ask($helper, $url($other, $path))[0]]);
+    }
+    is('nonsense is refused', [422, 422, 422], [ask($owner, $url($mine, '/figures?range=year'))[0], ask($owner, $url($mine, '/heat?what=disk'))[0], ask($owner, $url($mine, '/heat?zone=Mars'))[0]]);
+    is('the switch only for a game that answers', 422, ask($owner, $url($mine, '/ticks'), ['on' => true], 'PUT')[0]);
+    $mine->forceFill(['startup' => 'java -jar server.jar'])->saveQuietly();
+    is('the switch', [200, 403, 404], [ask($owner, $url($mine, '/ticks'), ['on' => true], 'PUT')[0], ask($helper, $url($mine, '/ticks'), ['on' => true], 'PUT')[0], ask($stranger, $url($mine, '/ticks'), ['on' => true], 'PUT')[0]]);
+    is('seen by who may use the console', ['searching', null], [ask($owner, $url($mine))[1]['ticks']['state'] ?? null, ask($helper, $url($mine))[1]['ticks'] ?? null]);
+    is('and off again', ['off', 0], [ask($owner, $url($mine, '/ticks'), ['on' => false], 'PUT')[1]['state'] ?? null, DB::table('insix_asked')->where('server_id', $mine->id)->count()]);
+    is('written down', ['server:insights.ticks_off', 'server:insights.ticks_on'], DB::table('activity_logs')->where('event', 'like', 'server:insights.ticks%')->where('actor_id', $owner->id)->orderBy('event')->pluck('event')->all());
+    is('the installed extension answers other extensions', [true, null, 1], [is_array(event('insights.figures', [$owner, $mine, 'day'])[0] ?? null), event('insights.figures', [$stranger, $mine, 'day'])[0] ?? null, event('insights.keep', [$mine, ['frames' => 59.5]])[0] ?? null]);
+    $subuser->forceFill(['permissions' => ['websocket.connect']])->save();
+    is('a helper who lost the right', [403, 403, 403, null], [ask($helper, $url($mine, '/figures'))[0], ask($helper, $url($mine, '/heat'))[0], ask($helper, $url($mine, '/ticks'), ['on' => true], 'PUT')[0], event('insights.figures', [$helper->fresh(), $mine->fresh(), 'day'])[0] ?? null]);
+    $subuser->forceFill(['permissions' => ['websocket.connect', 'ext.insights.view']])->save();
     is('a server that does not exist', 404, ask($owner, '/api/client/servers/'.Str::uuid().'/extensions/insights')[0]);
     foreach (['', '/nodes/'.$model->node_id, '/busiest', '/sizes', '/download/servers', '/download/nodes', '/download/sizes'] as $path) {
         is("panel$path is not for owners", 403, ask($owner, "/api/admin/extensions/insights$path")[0]);
@@ -97,7 +112,9 @@ try {
     is('91 known minutes, none invented', 91, array_sum(array_column($got['rows'], 1)));
     is('the gap has no row', [], array_values(array_filter($got['rows'], fn (array $r): bool => $r[0] > $minute - 79 * 60 && $r[0] < $minute - 51 * 60)));
     is('bytes in a second', [10, 1], [(int) round($got['rows'][3][8]), (int) round($got['rows'][3][9])]);
-    is('no names of players anywhere', false, str_contains((string) json_encode($got), 'name'));
+    // The only names in it are those of figures, and these have a fixed shape.
+    is('no names of players anywhere', false, str_contains((string) json_encode(array_diff_key($got, ['own' => 0])), 'name'));
+    is('nothing but figures in what others handed in', [], array_values(array_filter($got['own'], fn (array $one): bool => array_diff(array_keys($one), ['name', 'label', 'step', 'rows']) !== [] || preg_match('/^[a-z0-9]+(:[a-z0-9_-]+)?$/', $one['name']) !== 1)));
     Marks::add($mine->id, 'crash', $minute - 600);
     is('the crash is there', ['crash'], array_column(ask($owner, $url($mine))[1]['marks'], 'kind'));
     is('and not at the other server', [], ask($stranger, $url($other))[1]['marks']);

@@ -8,6 +8,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Translation\FileLoader;
 use Pterodactyl\Events\ActivityLogged;
 use Pterodactyl\Events\Extensions\ExtensionRemoved;
 use Pterodactyl\Extensions\ExtensionProvider;
@@ -21,6 +22,11 @@ final class InsightsProvider extends ExtensionProvider
     public function boot(): void
     {
         $this->loadExtensionTranslations();
+        // The sentences for the activity log of the panel, which only reads its own files.
+        $loader = $this->app->make('translator')->getLoader();
+        if ($loader instanceof FileLoader) {
+            $loader->addPath($this->extensionPath('resources', 'activity'));
+        }
         $say = fn (string $key): string => (string) trans("ext-insights::settings.$key");
         $this->registerPermissions($say('rights'), ['view' => $say('right_view')]);
         $this->registerSettings(new ExtensionSettingsDefinition($this->settings(), [
@@ -36,6 +42,7 @@ final class InsightsProvider extends ExtensionProvider
             $schedule->call(Collect::now(...))->everyMinute()->when(Collect::waits(...))->name('insights:look')->withoutOverlapping(5);
             $schedule->call(Collect::sweep(...))->dailyAt('04:50')->name('insights:sweep')->withoutOverlapping(60);
         });
+        Figures::listen();
         $this->listenToServerOperations(Marks::operation(...));
         Event::listen(ActivityLogged::class, static function (ActivityLogged $event): void {
             Marks::written($event);
@@ -49,10 +56,10 @@ final class InsightsProvider extends ExtensionProvider
         // The panel forgets settings by itself when an extension is removed, but not tables. By then the files are gone, so nothing of them is used here.
         Event::listen(static function (ExtensionRemoved $event): void {
             if ($event->identifier === 'insights') {
-                foreach (['strips', 'days', 'nodes', 'marks', 'state'] as $table) {
+                foreach (['strips', 'days', 'nodes', 'marks', 'state', 'names', 'figures', 'asked'] as $table) {
                     Schema::dropIfExists("insix_$table");
                 }
-                DB::table('migrations')->where('migration', 'like', '%_create_insix_tables')->delete();
+                DB::table('migrations')->where('migration', 'like', '%_create_insix_%')->delete();
             }
         });
     }

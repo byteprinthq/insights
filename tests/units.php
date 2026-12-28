@@ -193,4 +193,27 @@ is('the rest goes out', [4800.0, 0.0], $share(2000.0, 2800.0, 1, 20));
 is('also when nothing goes through any more', [2800.0, 0.0], $share(0.0, 2800.0, 1, 60));
 is('and when nobody knows what went through', [null, 0.0], $share(null, 0.0, 1, 60));
 
+// What Minecraft says about itself. The lines are those of the programs' own source and texts.
+$said = fn (string $way, array $lines, ?string $last = null): ?array => Insights\Ticks::read($way, $lines, $last)[0] ?? null;
+is('Paper', ['ticks' => 19.8], $said('paper', ["[10:00:00 INFO]: \e[38;2;255;170;0mTPS from last 1m, 5m, 15m: \e[38;2;85;255;85m20.0, \e[38;2;85;255;85m19.8, 20.0\e[m"]));
+is('Purpur begins with five seconds', ['ticks' => 18.5], $said('paper', ['[10:00:00 INFO]: TPS from last 5s, 1m, 5m, 15m: 12.1, 17.0, 18.5, 20.0']));
+is('a star above twenty', ['ticks' => 20.0], $said('paper', ['TPS from last 1m, 5m, 15m: *20.0, *20.0, *20.0']));
+is('a comma for the point', ['ticks' => 19.8], $said('paper', ['TPS from last 1m, 5m, 15m: 20,0, 19,8, 20,0']));
+is('with chunks and entities', ['ticks' => 20.0, 'entities' => 212.0, 'chunks' => 1450.0], $said('paper', ['[10:00:00 INFO]: TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0', '[10:00:00 INFO]: Test passed. Count: 212', '[10:00:00 INFO]: Chunks in minecraft:overworld:', '[10:00:00 INFO]: Total: 1000 Inactive: 1 Full: 2 Block Ticking: 3 Entity Ticking: 4', '[10:00:00 INFO]: Chunks in all listed worlds:', '[10:00:00 INFO]: Total: 1450 Inactive: 1 Full: 2 Block Ticking: 3 Entity Ticking: 4']));
+is('no entity at all', ['ticks' => 20.0, 'entities' => 0.0], $said('paper', ['TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0', 'Test failed']));
+is('an older game writes a comma', 5.0, $said('paper', ['TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0', '[10:00:00] [Server thread/INFO]: Test passed, count: 5'])['entities']);
+is('NeoForge', ['ticks' => 19.5], $said('neoforge', ['[10:00:00] [Server thread/INFO] [minecraft/MinecraftServer]: minecraft:overworld: 20.000 TPS (0.4 ms/tick)', '[10:00:00] [Server thread/INFO] [minecraft/MinecraftServer]: Overall: 19.500 TPS (51.282 ms/tick)']));
+is('Forge', ['ticks' => 20.0], $said('forge', ['[10:00:00] [Server thread/INFO]: Overall: Mean tick time: 0.513 ms. Mean TPS: 20.000']));
+is('Mojang, fast enough', ['ticks' => 20.0], $said('tick', ['[10:00:00] [Server thread/INFO]: The game is running normally', '[10:00:00] [Server thread/INFO]: Target tick rate: 20.0 per second.', 'Average time per tick: 3.2ms (Target: 50.0ms)']));
+is('Mojang, too slow', ['ticks' => 10.0], $said('tick', ['Target tick rate: 20.0 per second.', 'Average time per tick: 100.0ms (Target: 50.0ms)']));
+is('a person who writes it is not the program', null, $said('paper', ['[10:00:00 INFO]: <Bo> TPS from last 1m, 5m, 15m: 1.0, 1.0, 1.0']));
+is('another program', null, $said('neoforge', ['TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0']));
+is('unknown command', null, $said('paper', ['Unknown or incomplete command. See below for error', 'tps<--[HERE]']));
+is('nonsense', [null, null, null], [$said('paper', []), $said('x', ['TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0']), $said('paper', ['TPS from last 1m, 5m, 15m: NaN, NaN, NaN'])]);
+is('a line without an end is over at once', null, $said('paper', ['TPS from last '.str_repeat('1m, ', 100_000).': '.str_repeat('1, ', 100_000)]));
+$answer = ['[10:00:00 INFO]: TPS from last 1m, 5m, 15m: 20.0, 20.0, 20.0'];
+is('the same answer is not taken twice', null, $said('paper', $answer, Insights\Ticks::read('paper', $answer, null)[1]));
+is('nothing from outside is in a command', [['tps', 'execute if entity @e'], ['tick query', 'execute if entity @e']], [Insights\Ticks::commands('paper', false), Insights\Ticks::commands('tick', true)]);
+is('two points become one', [3, 4.0, 1.0, 9.0], Insights\Kept::together([1, 2.0, 1.0, 3.0], [2, 5.0, 2.0, 9.0]));
+
 done();

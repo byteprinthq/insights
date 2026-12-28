@@ -1,5 +1,8 @@
 # For other extensions
 
+The figures of a server, handing in your own and the ready piece for your page: [README](../README.md#for-authors-of-extensions). Begin there. What follows is
+the class behind it, for whoever needs more.
+
 `\Insights\Insights` tells other extensions what a server uses and used. It asks no node, sends nothing and only reads the tables of Insights, so it is
 quick: all four questions about one server took 11 ms together with 500 servers in the tables.
 

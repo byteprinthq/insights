@@ -22,6 +22,12 @@ A page for administrators:
 - Servers that are far too large or too small, with a proposal.
 - The busiest servers by processor, memory, disk, network, players or crashes, and all of it as CSV.
 
+New in 1.1:
+
+- The week as a picture, hour by hour: when the server is fullest, and which hour is good for a restart.
+- How smoothly Minecraft runs, if you switch that on.
+- Figures of our other extensions, and a ready piece that shows yours on their pages.
+
 What is not known is a gap in the line, never a zero. A minute in which the panel could not look is the one exception: it gets its share of the traffic the
 node counted, so that the totals are right.
 
@@ -43,6 +49,26 @@ All charts show the same moment, with the mouse, a finger or the arrow keys. The
 The same values as text, also for screen readers.
 
 ![The values of a day as a table](art/table.webp)
+
+### See the hours of the week
+
+Each field is one hour, averaged over the last four weeks, in the time zone of whoever looks. Below 24 known hours it says so instead of guessing.
+
+![The hours of a week as fields, the evenings of the weekend the fullest](art/heat.webp)
+
+### See how smoothly Minecraft runs
+
+Paper, Purpur, NeoForge, Forge and the original server since 1.20.3 say how many ticks they manage in a second. Insights asks every five minutes, only
+on servers where you switch it on, and only if you may use the console there. Each question leaves three to twelve lines in it. A server that answers none of
+the questions is left alone after two rounds.
+
+![Entities and ticks in a second of a day](art/ticks.webp)
+
+### On the first page of other extensions
+
+State, people and the last 24 hours, where you run the game anyway. The tiles choose the chart; seven and thirty days are one press away.
+
+![State, five figures and the chart of a day](art/piece.webp)
 
 ### Choose your own time
 
@@ -111,6 +137,10 @@ Once a minute each node gets **one request** that answers for all of its servers
 | Database after 60 days | 227 MB (strips of values 220, days 6, what happened and the rest 11), about 190,000 rows |
 | Pages | 6 to 65 ms for a server or the nodes, up to 140 ms for a list of the busiest, in the middle |
 
+With 1.1, measured with 100 servers that each have four figures handed in or asked for, every five minutes: 32 MB (the five minutes of eight days, the hours of 90),
+12 ms to take in four figures, 10 ms to answer another extension for a day, and nothing at all where no figure is handed in. The ticks of 100 Minecraft servers on
+one node took 4 to 6 seconds in the queue every five minutes. The piece for other pages costs 12 KB once it is placed, and 0.3 KB on every other page.
+
 After a year the same 500 servers should need roughly 400 MB: that is calculated, not measured. The answer of a node is about 1 KB for each server.
 
 ## Rights
@@ -127,10 +157,6 @@ administrators of the panel.
 With the extension Plans you decide per group of eggs whether a server has Insights. Closed means: the page and the box are gone. Collecting goes on, so nothing is
 missing when it is opened again. Without Plans nothing changes.
 
-## For other extensions
-
-`\Insights\Insights` gives current and past use, days, proposals and what happened: [docs/for-extensions.md](docs/for-extensions.md).
-
 ## What leaves your panel
 
 Nothing. The panel asks your own nodes, and the games on them for their number of players, the way a server list does (Minecraft Java, or Steam's query). Names,
@@ -140,6 +166,9 @@ ends and nothing explains it, the last lines of its console are read once to tel
 ## Limits
 
 - Players are counted for games that answer Minecraft Java's or Steam's query at the address of the server or its `QUERY_PORT`. Others have no such chart.
+- Ticks come from the words the game writes into its console. Folia and other programs may answer in words Insights does not know:
+  then the switch says that this server does not answer. A mod or a plugin that hides these commands does the same.
+- The hours of the week need values: a new server has a full picture after a week, and a steady one after four.
 - One look a minute: something that lasts seconds is not seen.
 - A crash is what ended without anybody or anything stopping it, as far as the panel and the last lines of the console tell. When many servers of a node end
   together, the node is named, not a crash.
@@ -152,7 +181,8 @@ ends and nothing explains it, the last lines of its console are read once to tel
 500 servers over 60 days, a node that is away or answers nonsense, a clock that is set back, summer time, a collector started twice, late and after a day
 of standstill, servers that move, are deleted or suspended: with pretended nodes and a clock of the test, on a database of its own. Every address of the
 page as owner, helper with and without the right, stranger, guest and administrator: on a real panel. Start, stop, crash and reinstallation: also with a real
-container on a real node. Counting players: with pretended games, and on a real node with a Paper server and a Half-Life server with nobody on them;
+container on a real node. The ticks: with pretended nodes and games that answer in the words of the programs' own source (Paper, Purpur, NeoForge, Forge, Mojang),
+never with a real Minecraft. Figures of other extensions: handed in eight times at once, with names and numbers that are nonsense, and by Palworld and Terraria. Counting players: with pretended games, and on a real node with a Paper server and a Half-Life server with nobody on them;
 never with real players. The page was looked at in Roost, dark and light, in English, Arabic and German, in the classic theme of the panel, and on the size
 of a phone in Chrome only, also touched by its emulation; the charts also by keyboard, but not with a screen reader and not on a real phone.
 
@@ -169,6 +199,67 @@ between is a gap.
     byp dev
 
 `tests/run.sh <panel>` runs every test on a test panel, one line for each part. Never use it on a panel people need.
+
+## For authors of extensions
+
+Two questions and one element. They are plain events of the panel and a plain HTML element, so nothing has to be imported, and nothing breaks where Insights
+is missing, switched off or older: then nobody answers. They stay as they are; new keys may come at any time, and whatever changes its meaning gets a new name.
+
+### Ask for the figures of a server
+
+```php
+$day = event('insights.figures', [$user, $server, 'day'])[0] ?? null; // or 'week', 'month'
+```
+
+`null` when there is no Insights, or when this person may not see the insights of this server: Insights looks at the rights itself. Otherwise:
+
+```php
+[
+    'range' => 'day', 'from' => 1782475200, 'to' => 1782561600, 'step' => 900,  // seconds since 1970; 96 points of 15 minutes, 84 of 2 hours, 120 of 6 hours
+    'state' => 'running',   // or offline, starting, stopping; null: the node is silent
+    'seen' => 1782561540,   // the last look at the server, or null
+    'figures' => [
+        'people' => ['unit' => 'count', 'limit' => null, 'now' => 3, 'average' => 2.1, 'least' => 0, 'most' => 7, 'points' => [2, null, 3]],
+        // processor (percent of one thread), memory and disk (bytes), network (bytes in a second, both ways), and what was handed in
+    ],
+    'marks' => [['at' => 1782500000, 'kind' => 'start', 'text' => null]],  // what happened, at most 50
+]
+```
+
+What nobody knows is `null`, never 0, and a figure nobody knows anything about is missing. An answer is up to 50 seconds old, so ask as often as you like.
+
+### Hand in figures of your own
+
+When you know something anyway, hand it in, at most once a minute. Never ask a game only for this without telling its owner.
+
+```php
+event('insights.keep', [$server, ['people' => 3, 'frames' => 58.2, 'palworld:bases' => 4]]);
+```
+
+- Known names: `people`, `ticks` and `frames` (in a second), `chunks`, `entities`. Everything else is `<id of your extension>:<name>` in small letters, digits
+  and `_`, up to 58 characters together. Its word on the page comes from `resources/lang/<language>/insights.php` of your extension, with the name as key;
+  without a word it is not shown.
+- Numbers from 0 to 1,000,000,000,000. At most twelve names for a server. The same name counts again after 50 seconds. The answer is how many were taken.
+- Kept as average, lowest and highest: every five minutes for eight days, every hour for 90 days. `people` becomes part of the values of Insights itself, and it no longer
+  asks that game on its own.
+- You decide who may cause it: this question looks at no rights.
+
+### Place the state and the chart of 24 hours
+
+Give your page the answer from above and place the element. `createElement` needs no types:
+
+```tsx
+import { createElement } from 'react';
+
+{createElement('insights-figures', { server: uuid, show: 'people processor memory', day: JSON.stringify(day) })}
+```
+
+- `server`: the whole uuid. `show`: up to six names, in this order; those without any value are left out.
+- `day`: the answer as it came, also `null`, which draws nothing. With it the first look costs no request. Leave it out and the element asks by itself.
+- It brings its own words in seven languages, light and dark, right to left, phone, keyboard and a text for screen readers, and takes the colours of the panel.
+  Give it a place that is at least 18rem wide, and no box of your own around it.
+
+More, such as days, advice and what happened as a PHP class: [docs/for-extensions.md](docs/for-extensions.md).
 
 ## Made by Zrzur
 

@@ -55,11 +55,35 @@ final class Ask
         return $threads;
     }
 
+    /** Commands for the console, all servers at the same time. @param array<int, array{Node, string, list<string>}> $servers @return list<int> those that took them */
+    public static function say(array $servers): array
+    {
+        $told = [];
+        foreach (array_chunk($servers, self::AT_ONCE, true) as $some) {
+            $got = Http::pool(fn ($pool): array => array_map(
+                fn (int $id): mixed => $pool->as((string) $id)->withToken($some[$id][0]->getDecryptedKey())->acceptJson()->timeout(5)->connectTimeout(3)
+                    ->withOptions(['verify' => App::isProduction()])->post($some[$id][0]->getConnectionAddress()."/api/servers/{$some[$id][1]}/commands", ['commands' => $some[$id][2]]),
+                array_keys($some),
+            ));
+            foreach ($got as $id => $answer) {
+                if ($answer instanceof Response && $answer->successful()) {
+                    $told[] = (int) $id;
+                }
+            }
+            // Nobody there: the rest of this node would only wait as long.
+            if ($told === [] && array_all($got, fn (mixed $one): bool => ! $one instanceof Response)) {
+                break;
+            }
+        }
+
+        return $told;
+    }
+
     /** The last lines of the console. @param array<int, array{Node, string}> $servers node and uuid @return array<int, list<string>> */
-    public static function lines(array $servers): array
+    public static function lines(array $servers, int $size = 60): array
     {
         $lines = [];
-        foreach (self::many(array_map(fn (array $one): array => [$one[0], "/api/servers/$one[1]/logs?size=60"], $servers)) as $id => $answer) {
+        foreach (self::many(array_map(fn (array $one): array => [$one[0], "/api/servers/$one[1]/logs?size=$size"], $servers)) as $id => $answer) {
             $lines[$id] = array_values(array_filter((array) ($answer['data'] ?? []), is_string(...)));
         }
 

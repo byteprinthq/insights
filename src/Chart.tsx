@@ -1,14 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { at, type Kind, type Mark, type Row } from './api';
+import { col, type Field, type Kind, type Mark, type Row } from './api';
 import { unitOf, useFormat, type Format } from './format';
 
 export type Measure = 'percent' | 'bytes' | 'rate' | 'count';
 export interface Line {
-    field: keyof typeof at;
+    field: Field;
     name: string;
 }
 
-const HIGH = 148;
 const TOP = 16;
 const BELOW = 24;
 const SIDE = 62;
@@ -26,7 +25,7 @@ export function roof(most: number, measure: Measure): number {
 }
 
 export const say = (format: Format, measure: Measure, value: number) =>
-    measure === 'percent' ? format.percent(value) : measure === 'bytes' ? format.bytes(value) : measure === 'rate' ? format.rate(value) : format.number(value, 1);
+    measure === 'percent' ? format.percent(value) : measure === 'bytes' ? format.bytes(value) : measure === 'rate' ? format.rate(value) : format.number(value, value < 100 ? 1 : 0);
 
 /** Round moments of the reader's clock: hours, midnights, firsts of a month. Counted by the calendar, so they are right when the clocks change. */
 export function ticks(from: number, to: number, most: number): { at: number; whole: boolean }[] {
@@ -84,7 +83,7 @@ interface Props {
     rows: Row[];
     lines: Line[];
     /** The highest value of each point, as a light area above the line. */
-    most?: keyof typeof at;
+    most?: Field;
     measure: Measure;
     before?: { step: number; rows: Row[]; name: string } | null;
     /** Where it is full; `limitName` stands at the line. */
@@ -96,24 +95,28 @@ interface Props {
     onCursor: (time: number | null) => void;
     /** What it comes to, while nobody points at anything. */
     whole: string;
+    /** Height of the drawing itself. */
+    high?: number;
 }
 
 type Dot = [number, number];
 
-export function Chart({ title, from, to, step, rows, lines, most, measure, before, limit = 0, limitName, marks = [], cursor, onCursor, whole }: Props) {
+export function Chart({ title, from, to, step, rows, lines, most, measure, before, limit = 0, limitName, marks = [], cursor, onCursor, whole, high: HIGH = 148 }: Props) {
     const format = useFormat();
     const { t, time, moment } = format;
     const about = useId();
     const box = useRef<HTMLDivElement>(null);
     const [wide, setWide] = useState(0);
     useEffect(() => {
+        // At once, not with the first message of the observer: that one can stay away while the window changes its size.
+        setWide(Math.floor(box.current!.clientWidth));
         const watch = new ResizeObserver(([entry]) => setWide(Math.floor(entry!.contentRect.width)));
         watch.observe(box.current!);
         return () => watch.disconnect();
     }, []);
 
     const drawn = useMemo(() => {
-        const values = (rows: Row[], field: keyof typeof at) => rows.flatMap((row) => (typeof row[at[field]] === 'number' ? [row[at[field]] as number] : []));
+        const values = (rows: Row[], field: Field) => rows.flatMap((row) => (typeof row[col(field)] === 'number' ? [row[col(field)] as number] : []));
         const highest = Math.max(0, ...lines.flatMap(({ field }) => [...values(rows, field), ...values(before?.rows ?? [], field)]), ...(most ? values(rows, most) : []));
         // The limit is the top as soon as it is anywhere near, otherwise the line would lie on the floor.
         const near = limit > 0 && highest >= limit * 0.35;
@@ -122,11 +125,11 @@ export function Chart({ title, from, to, step, rows, lines, most, measure, befor
         const x = (time: number) => SIDE + ((time - from) / (to - from)) * (right - SIDE);
         const y = (value: number) => TOP + (1 - Math.min(1, value / top)) * HIGH;
         /** Pieces without a gap. What is missing stays missing: nothing is drawn across it. */
-        const pieces = (rows: Row[], field: keyof typeof at, step: number): Dot[][] => {
+        const pieces = (rows: Row[], field: Field, step: number): Dot[][] => {
             const all: Dot[][] = [];
             let last = -Infinity;
             for (const row of rows) {
-                const value = row[at[field]];
+                const value = row[col(field)];
                 if (typeof value !== 'number') continue;
                 if (row[0] - last > step * 1.5) all.push([]);
                 all[all.length - 1]!.push([x(Math.min(to, Math.max(from, row[0] + step / 2))), y(value)]);
@@ -143,7 +146,7 @@ export function Chart({ title, from, to, step, rows, lines, most, measure, befor
             high: most ? pieces(rows, most, step) : [],
             path, under,
         };
-    }, [rows, lines, most, before, limit, measure, from, to, step, wide]);
+    }, [rows, lines, most, before, limit, measure, from, to, step, wide, HIGH]);
 
     /** The point below the finger or the mouse. */
     const index = useMemo(() => {
@@ -154,12 +157,12 @@ export function Chart({ title, from, to, step, rows, lines, most, measure, befor
     }, [cursor, rows, step, from, to]);
     const row = index >= 0 ? rows[index]! : null;
     const old = row && before ? before.rows.find((one) => one[0] <= row[0] && one[0] + before.step > row[0]) : undefined;
-    const value = (row: Row, field: keyof typeof at) => (typeof row[at[field]] === 'number' ? say(format, measure, row[at[field]] as number) : t('unknown'));
+    const value = (row: Row, field: Field) => (typeof row[col(field)] === 'number' ? say(format, measure, row[col(field)] as number) : t('unknown'));
     const read = row
         ? [
               moment(row[0]),
               ...lines.map(({ field, name }) => (lines.length > 1 ? `${name} ${value(row, field)}` : row[2] === 0 && measure !== 'bytes' ? t('off') : value(row, field))),
-              ...(most && row[2] > 0 && row[at[most]] !== row[at[lines[0]!.field]] ? [t('highest', { value: value(row, most) })] : []),
+              ...(most && row[2] > 0 && row[col(most)] !== row[col(lines[0]!.field)] ? [t('highest', { value: value(row, most) })] : []),
               ...(old && lines.length === 1 ? [`${before!.name} ${value(old, lines[0]!.field)}`] : []),
           ]
         : [];
@@ -251,7 +254,7 @@ export function Chart({ title, from, to, step, rows, lines, most, measure, befor
                         {row && (
                             <g>
                                 <line className='insix-cursor' x1={drawn.x(row[0] + step / 2)} x2={drawn.x(row[0] + step / 2)} y1={TOP} y2={TOP + HIGH} />
-                                {lines.map(({ field }, line) => typeof row[at[field]] === 'number' && <circle key={field} className='insix-dot insix-dot-on' data-line={line} cx={drawn.x(row[0] + step / 2)} cy={drawn.y(row[at[field]] as number)} r={4.5} />)}
+                                {lines.map(({ field }, line) => typeof row[col(field)] === 'number' && <circle key={field} className='insix-dot insix-dot-on' data-line={line} cx={drawn.x(row[0] + step / 2)} cy={drawn.y(row[col(field)] as number)} r={4.5} />)}
                             </g>
                         )}
                     </svg>
